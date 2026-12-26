@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Cheetahs team performance</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--card:#fff;--soft:#f2f2f7;--ink:#000;--mute:#76767c;--blue:#a81c2c;--gold:#b7a266;--glass:rgba(250,250,252,.8)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--soft:#2c2c2e;--ink:#fff;--mute:#98989f;--blue:#d9404f;--glass:rgba(34,34,36,.8)}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 20px 120px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:34px;letter-spacing:-.5px}h2{font-size:26px;line-height:1.15;margin-bottom:8px}
+.av{width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-weight:700}
+.card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 6px 28px rgba(0,0,0,.14);margin-bottom:20px}
+.hero{background:linear-gradient(165deg,#a81c2c,#141012);color:#fff;padding:0 20px 24px;min-height:330px;display:flex;flex-direction:column;justify-content:flex-end}
+.badge{align-self:flex-start;margin-bottom:auto;background:#b7a266;color:#141012;padding:8px 16px;border-radius:0 0 14px 14px;font-weight:700;font-size:14px}
+.pad{padding:18px 20px}.pad p+p{margin-top:10px}.mute{color:var(--mute)}
+input,.btn{width:100%;font:inherit;border:0;border-radius:14px;padding:14px;margin-top:10px;background:var(--soft);color:var(--ink)}
+.btn{display:block;background:var(--blue);color:#fff;font-weight:700;text-align:center;text-decoration:none}.btn:disabled{opacity:.5}
+.row{display:flex;gap:14px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--soft)}
+.row b:first-child{width:24px;color:var(--mute)}.row div{flex:1}.row small{display:block;color:var(--mute)}
+.mine{background:var(--soft)}
+nav{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 12px);max-width:480px;margin:auto;display:flex;padding:5px;border-radius:40px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 4px 24px rgba(0,0,0,.2)}
+nav button{flex:1;border:0;background:none;color:var(--ink);font:600 11px system-ui;padding:8px 0;border-radius:32px}
+nav span{display:block;font-size:21px}nav .on{background:var(--soft);color:var(--blue)}
+#msg{color:#e0283f;font-weight:600;min-height:24px;margin-top:8px}
+.logo{display:block;width:120px;margin:0 auto 12px;border-radius:14px}blockquote{border-left:4px solid var(--gold);padding-left:12px;margin:0 0 16px;font-style:italic}.alt{background:var(--soft);color:var(--ink)}select{width:100%;font:inherit;padding:14px;border-radius:14px}h1{font-size:30px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{text-align:left;padding:7px 3px;border-bottom:1px solid var(--soft)}th{color:var(--mute);font-weight:600}
+.row.mine,.chips span.mine{background:#f2d675;color:#141012;font-weight:700}.row.mine b,.row.mine small{color:#141012}em{font-style:normal;font-size:12px;font-weight:700;background:#a81c2c;color:#fff;border-radius:8px;padding:2px 8px;margin-left:8px}.chips{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px}.chips span{padding:2px 8px;border-radius:8px;background:var(--soft)}details{padding:12px 20px;border-top:1px solid var(--soft)}summary{cursor:pointer}summary small{display:block;color:var(--mute)}.dots{display:block;color:var(--blue);letter-spacing:3px;overflow-wrap:anywhere}
+</style></head><body><main id="app"></main>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbwgBfH1_NmQC2r-ZH1UFhgRmGRTHUXgOLrRfaQmDu857jIJfBTSZbLRpk-hIzuMrGTAug/exec';
+const app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let perf, view = 'Teams';
+const table = (head,body) => `<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${body.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+function teamsView(){
+  return [...perf.teams].sort((a,b)=>b.score-a.score).map((t,i)=>`<div class="card pad"><h2>${i+1}. ${esc(t.name)}</h2><p class="mute">${esc(t.score)} average, ${esc(t.total)} total</p>`
+    + table(['Player','Points','Record'], perf.players.filter(p=>p.team===t.id).sort((a,b)=>b.points-a.points).map(p=>[p.name,p.points,p.record||'—'])) + '</div>').join('');
+}
+function playersView(){
+  return '<div class="card pad">' + table(['Player','Team','Points','Record'], [...perf.players].sort((a,b)=>b.points-a.points)
+    .map(p=>[p.name,perf.teams.find(t=>t.id===p.team).name,p.points,p.record||'—'])) + '</div>';
+}
+function dailyView(){
+  const first = perf.log.reduce((a,x)=>x[0]<a?x[0]:a, perf.today), days = [];
+  for(let d=new Date(first+'T12:00:00Z'); d.toISOString().slice(0,10)<=perf.today; d.setUTCDate(d.getUTCDate()+1)) days.push(d.toISOString().slice(0,10));
+  const nice = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'});
+  return `<p class="mute">${nice(first)} to ${nice(perf.today)}. A filled dot means the player logged something that day. Tap a name for scores.</p><br>`
+  + perf.teams.map(t=>`<div class="card"><h2 class="pad">${esc(t.name)}</h2>` + perf.players.map((p,i)=>{
+    if(p.team!==t.id) return '';
+    const mine = perf.log.filter(x=>x[1]===i);
+    const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
+      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?'✓ '+drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
+    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
+      <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Drill','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
+  }).join('') + '</div>').join('');
+}
+function showPerf(){
+  app.innerHTML = '<header><h1>Performance</h1></header><div class="tabs">' + ['Teams','Players','Daily'].map(v=>`<button class="btn ${v===view?'':'alt'}" data-v="${v}">${v}</button>`).join('') + '</div>'
+    + {Teams:teamsView,Players:playersView,Daily:dailyView}[view]() + '<a class="btn alt" href="index.html">Player sign in</a>';
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ view=b.dataset.v; showPerf(); });
+}
+async function load(){
+  app.innerHTML = '<header><h1>Performance</h1></header><p class="mute">Loading…</p>';
+  try{
+    const r = await (await fetch(API,{method:'POST',body:JSON.stringify({action:'public'})})).json();
+    if(!r.log) throw 0;
+    perf = r; showPerf();
+  }catch(e){
+    app.innerHTML = '<header><h1>Performance</h1></header><p>Could not load results.</p><button class="btn" onclick="load()">Try again</button>';
+  }
+}
+load();
+</script></body></html>

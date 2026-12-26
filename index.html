@@ -44,12 +44,6 @@ function demo(q){
   if(!DEMO) return {error:'Add the web app address to this file first.'};
   const teams = DEMO.teams.map((name,i)=>{ const m = DEMO.players.filter(p=>p.team===i+1), total = m.reduce((s,p)=>s+p.points,0);
     return {name,total,score:Math.round(total/m.length*10)/10,members:m.map(p=>({name:p.name,mine:p===DEMO.players[who]})),mine:DEMO.players[who].team===i+1}; }).sort((a,b)=>b.score-a.score);
-  if(q.action==='public'){
-    if(q.code && q.code!=='coach') return {error:'That staff code is incorrect.'};
-    return {teams:teams.map(t=>({id:DEMO.teams.indexOf(t.name)+1,name:t.name,score:t.score,total:t.total})),
-      players:DEMO.players.map(p=>({name:p.name,team:p.team,points:p.points,record:p.record})),
-      ...(q.code?{today:DEMO.today,log:DEMO.log}:{})};
-  }
   if(q.action==='login'){ who = +q.user; return {token:'demo'}; }
   const p = DEMO.players[who];
   if(q.action==='drill' && !p.done){ p.done=true; p.points+=10; p.drills++; DEMO.log.push([DEMO.today,who,'drill','',10]); }
@@ -87,46 +81,7 @@ function loginView(){
     r.mustChange ? pinView() : load();
   });
   app.querySelector('header').outerHTML = `<img class="logo" src="${LOGO}" alt="CB Soccer Club logo"><h2 style="text-align:center">Toronto Cherry Beach Cheetahs</h2><br><blockquote>“Just 10 minutes a day will make you better than those that don't put in the work”<br>Coach Bill, Chelsea Girls Academy</blockquote>`;
-  app.insertAdjacentHTML('beforeend','<p class="mute">Reminder: coaching staff are sent a daily report on team performance.</p><button class="btn alt" id="pub">View Performance</button>');
-  $('pub').onclick = publicView;
-}
-let perf, view = 'Teams', code = '';
-async function publicView(){
-  app.innerHTML = '<header><h1>Performance</h1></header><div id="msg">Loading…</div>';
-  const r = await send({action:'public',code});
-  if(r){ perf = r; showPerf(); } else app.insertAdjacentHTML('beforeend','<button class="btn alt" onclick="location.reload()">Try again</button>');
-}
-const table = (head,body) => `<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${body.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
-function teamsView(){
-  return [...perf.teams].sort((a,b)=>b.score-a.score).map((t,i)=>`<div class="card pad"><h2>${i+1}. ${esc(t.name)}</h2><p class="mute">${esc(t.score)} average, ${esc(t.total)} total</p>`
-    + table(['Player','Points','Record'], perf.players.filter(p=>p.team===t.id).sort((a,b)=>b.points-a.points).map(p=>[p.name,p.points,p.record||'—'])) + '</div>').join('');
-}
-function playersView(){
-  return '<div class="card pad">' + table(['Player','Team','Points','Record'], [...perf.players].sort((a,b)=>b.points-a.points)
-    .map(p=>[p.name,perf.teams.find(t=>t.id===p.team).name,p.points,p.record||'—'])) + '</div>';
-}
-function dailyView(){
-  if(!perf.log) return '<div class="card pad"><h2>Staff only</h2><p>Enter the staff code to see daily participation.</p><input id="code" type="password" aria-label="Staff code" placeholder="Staff code"><button class="btn" id="unlock">View daily report</button><div id="msg" role="alert"></div></div>';
-  const first = perf.log.reduce((a,x)=>x[0]<a?x[0]:a, perf.today), days = [];
-  for(let d=new Date(first+'T12:00:00Z'); d.toISOString().slice(0,10)<=perf.today; d.setUTCDate(d.getUTCDate()+1)) days.push(d.toISOString().slice(0,10));
-  const nice = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'});
-  return `<p class="mute">${nice(first)} to ${nice(perf.today)}. A filled dot means the player logged something that day. Tap a name for scores.</p><br>`
-  + perf.teams.map(t=>`<div class="card"><h2 class="pad">${esc(t.name)}</h2>` + perf.players.map((p,i)=>{
-    if(p.team!==t.id) return '';
-    const mine = perf.log.filter(x=>x[1]===i);
-    const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
-      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?'✓ '+drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
-    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
-      <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Drill','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
-  }).join('') + '</div>').join('');
-}
-function showPerf(){
-  app.innerHTML = '<header><h1>Performance</h1></header><div class="tabs">' + ['Teams','Players','Daily'].map(v=>`<button class="btn ${v===view?'':'alt'}" data-v="${v}">${v}</button>`).join('') + '</div>'
-    + {Teams:teamsView,Players:playersView,Daily:dailyView}[view]() + '<button class="btn alt" id="back">Back to sign in</button>';
-  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ view=b.dataset.v; showPerf(); });
-  if($('unlock')) $('unlock').onclick = async () => { const c=$('code').value.trim(); if(!c) return;
-    const r = await send({action:'public',code:c}); if(r){ code=c; perf=r; showPerf(); } };
-  $('back').onclick = () => { location.hash=''; code=''; perf=null; view='Teams'; loginView(); };
+  app.insertAdjacentHTML('beforeend','<p class="mute">Reminder: coaching staff are sent a daily report on team performance.</p><a class="btn alt" href="performance.html">View Performance</a>');
 }
 function pinView(){
   form('Choose a PIN','<input id="n" type="password" inputmode="numeric" placeholder="4 to 6 digits" aria-label="New PIN">','Save PIN',async()=>{
@@ -165,5 +120,5 @@ function render(){
   n.innerHTML = Object.keys(views).map(k=>`<button class="${k===tab?'on':''}" data-t="${k}"><span>${views[k][0]}</span>${k}</button>`).join('');
   n.onclick = e => { const b = e.target.closest('button'); if(b){ tab=b.dataset.t; delete app.dataset.out; render(); scrollTo(0,0); } };
 }
-location.hash==='#performance' ? publicView() : token && !DEMO ? load() : loginView();
+location.hash==='#performance' ? location.replace('performance.html') : token && !DEMO ? load() : loginView();
 </script></body></html>
