@@ -27,6 +27,7 @@ nav span{display:block;font-size:21px}nav .on{background:var(--soft);color:var(-
 #msg{color:#e0283f;font-weight:600;min-height:24px;margin-top:8px}
 .logo{display:block;width:120px;margin:0 auto 12px;border-radius:14px}blockquote{border-left:4px solid var(--gold);padding-left:12px;margin:0 0 16px;font-style:italic}.alt{background:var(--soft);color:var(--ink)}select{width:100%;font:inherit;padding:14px;border-radius:14px}h1{font-size:30px}
 .tabs{display:flex;gap:8px;margin-bottom:16px}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{text-align:left;padding:7px 3px;border-bottom:1px solid var(--soft)}th{color:var(--mute);font-weight:600}
+.row.mine,.chips span.mine{background:#f2d675;color:#141012;font-weight:700}.row.mine b,.row.mine small{color:#141012}em{font-style:normal;font-size:12px;font-weight:700;background:#a81c2c;color:#fff;border-radius:8px;padding:2px 8px;margin-left:8px}.chips{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px}.chips span{padding:2px 8px;border-radius:8px;background:var(--soft)}details{padding:12px 20px;border-top:1px solid var(--soft)}summary{cursor:pointer}summary small{display:block;color:var(--mute)}.dots{display:block;color:var(--blue);letter-spacing:3px;overflow-wrap:anywhere}
 </style></head><body><main id="app"></main>
 <script>
 // Paste your Apps Script web app address between the quotes.
@@ -42,7 +43,7 @@ let who = 0;
 function demo(q){
   if(!DEMO) return {error:'Add the web app address to this file first.'};
   const teams = DEMO.teams.map((name,i)=>{ const m = DEMO.players.filter(p=>p.team===i+1), total = m.reduce((s,p)=>s+p.points,0);
-    return {name,total,score:Math.round(total/m.length*10)/10,members:m.map(p=>p.name).join(', '),mine:DEMO.players[who].team===i+1}; }).sort((a,b)=>b.score-a.score);
+    return {name,total,score:Math.round(total/m.length*10)/10,members:m.map(p=>({name:p.name,mine:p===DEMO.players[who]})),mine:DEMO.players[who].team===i+1}; }).sort((a,b)=>b.score-a.score);
   if(q.action==='public'){
     if(q.code && q.code!=='coach') return {error:'That staff code is incorrect.'};
     return {teams:teams.map(t=>({id:DEMO.teams.indexOf(t.name)+1,name:t.name,score:t.score,total:t.total})),
@@ -51,9 +52,9 @@ function demo(q){
   }
   if(q.action==='login'){ who = +q.user; return {token:'demo'}; }
   const p = DEMO.players[who];
-  if(q.action==='drill' && !p.done){ p.done=true; p.points+=10; p.drills++; DEMO.log.push([DEMO.today,who,'drill','']); }
+  if(q.action==='drill' && !p.done){ p.done=true; p.points+=10; p.drills++; DEMO.log.push([DEMO.today,who,'drill','',10]); }
   if(q.action==='keepups' && !p.kept){ const n=+q.result; if(!(Number.isInteger(n)&&n>0)) return {error:'Enter a whole number.'};
-    p.points += 5+(p.record&&n>p.record?5:0); p.record=Math.max(p.record,n); p.kept=true; p.keeps++; DEMO.log.push([DEMO.today,who,'keepups',n]); }
+    const pts=5+(p.record&&n>p.record?5:0); p.points+=pts; p.record=Math.max(p.record,n); p.kept=true; p.keeps++; DEMO.log.push([DEMO.today,who,'keepups',n,pts]); }
   if(q.action!=='data') return demo({action:'data'});
   return {me:{name:p.name,team:DEMO.teams[p.team-1],points:p.points,record:p.record},done:p.done,keptToday:p.kept,drill:DEMO.drill,teams,
     players:DEMO.players.map(x=>({name:x.name,score:x.points,mine:x===p})).sort((a,b)=>b.score-a.score),rules:DEMO.rules};
@@ -89,7 +90,7 @@ function loginView(){
   app.insertAdjacentHTML('beforeend','<p class="mute">Reminder: coaching staff are sent a daily report on team performance.</p><button class="btn alt" id="pub">View Performance</button>');
   $('pub').onclick = publicView;
 }
-let perf, view = 'Teams', date = '', code = '';
+let perf, view = 'Teams', code = '';
 async function publicView(){
   app.innerHTML = '<header><h1>Performance</h1></header><div id="msg">Loading…</div>';
   const r = await send({action:'public',code});
@@ -106,22 +107,26 @@ function playersView(){
 }
 function dailyView(){
   if(!perf.log) return '<div class="card pad"><h2>Staff only</h2><p>Enter the staff code to see daily participation.</p><input id="code" type="password" aria-label="Staff code" placeholder="Staff code"><button class="btn" id="unlock">View daily report</button><div id="msg" role="alert"></div></div>';
-  const dates = [...new Set([perf.today, ...perf.log.map(x=>x[0])])].sort().reverse();
-  date ||= dates.find(d=>perf.log.some(x=>x[0]===d)) || perf.today;
-  const day = perf.log.filter(x=>x[0]===date), find = (i,type) => day.find(x=>x[1]===i && x[2]===type);
-  return `<select id="date" aria-label="Date">${dates.map(d=>`<option ${d===date?'selected':''}>${esc(d)}</option>`).join('')}</select>
-  <div class="card pad" style="margin-top:14px"><h2>${new Set(day.map(x=>x[1])).size} of ${perf.players.length} took part</h2><p class="mute">Record is the all-time best.</p></div>`
-  + perf.teams.map(t=>`<div class="card pad"><h2>${esc(t.name)}</h2>` + table(['Player','Drill','Keep-ups','Record'],
-    perf.players.map((p,i)=>[p,i]).filter(([p])=>p.team===t.id).map(([p,i])=>[p.name, find(i,'drill')?'✓':'—', find(i,'keepups')?.[3] ?? '—', p.record||'—'])) + '</div>').join('');
+  const first = perf.log.reduce((a,x)=>x[0]<a?x[0]:a, perf.today), days = [];
+  for(let d=new Date(first+'T12:00:00Z'); d.toISOString().slice(0,10)<=perf.today; d.setUTCDate(d.getUTCDate()+1)) days.push(d.toISOString().slice(0,10));
+  const nice = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'});
+  return `<p class="mute">${nice(first)} to ${nice(perf.today)}. A filled dot means the player logged something that day. Tap a name for scores.</p><br>`
+  + perf.teams.map(t=>`<div class="card"><h2 class="pad">${esc(t.name)}</h2>` + perf.players.map((p,i)=>{
+    if(p.team!==t.id) return '';
+    const mine = perf.log.filter(x=>x[1]===i);
+    const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
+      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?'✓ '+drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
+    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
+      <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Drill','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
+  }).join('') + '</div>').join('');
 }
 function showPerf(){
   app.innerHTML = '<header><h1>Performance</h1></header><div class="tabs">' + ['Teams','Players','Daily'].map(v=>`<button class="btn ${v===view?'':'alt'}" data-v="${v}">${v}</button>`).join('') + '</div>'
     + {Teams:teamsView,Players:playersView,Daily:dailyView}[view]() + '<button class="btn alt" id="back">Back to sign in</button>';
   app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ view=b.dataset.v; showPerf(); });
-  if($('date')) $('date').onchange = () => { date=$('date').value; showPerf(); };
   if($('unlock')) $('unlock').onclick = async () => { const c=$('code').value.trim(); if(!c) return;
     const r = await send({action:'public',code:c}); if(r){ code=c; perf=r; showPerf(); } };
-  $('back').onclick = () => { location.hash=''; code=''; perf=null; date=''; view='Teams'; loginView(); };
+  $('back').onclick = () => { location.hash=''; code=''; perf=null; view='Teams'; loginView(); };
 }
 function pinView(){
   form('Choose a PIN','<input id="n" type="password" inputmode="numeric" placeholder="4 to 6 digits" aria-label="New PIN">','Save PIN',async()=>{
@@ -132,7 +137,8 @@ async function load(q={action:'data'}){
   if(!$('msg')) app.innerHTML = '<p class="mute">Loading…</p><div id="msg"></div>';
   const r = await send(q); if(r){ data=r; render(); }
 }
-const list = (items,sub) => `<div class="card">${items.map((x,i)=>`<div class="row ${x.mine?'mine':''}"><b>${i+1}</b><div>${esc(x.name)}${sub?`<small>${esc(x.members)}</small>`:''}</div><b>${esc(x.score)}</b></div>`).join('')}</div>`;
+const you = '<em>You</em>';
+const list = (items,sub) => `<div class="card">${items.map((x,i)=>`<div class="row ${x.mine&&!sub?'mine':''}"><b>${i+1}</b><div>${esc(x.name)}${x.mine?you:''}${sub?`<small class="chips">${x.members.map(p=>`<span class="${p.mine?'mine':''}">${esc(p.name)}${p.mine?' (you)':''}</span>`).join('')}</small>`:''}</div><b>${esc(x.score)}</b></div>`).join('')}</div>`;
 function today(){
   const d = data.drill, m = data.me;
   const stats = `<div class="card pad"><b>${esc(m.points)} points</b><p class="mute">${esc(m.team)}</p></div>`;
