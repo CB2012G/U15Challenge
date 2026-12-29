@@ -81,7 +81,7 @@ function loginView(){
     r.mustChange ? pinView() : load();
   });
   app.querySelector('header').outerHTML = `<img class="logo" src="${LOGO}" alt="CB Soccer Club logo"><h2 style="text-align:center">Toronto Cherry Beach Cheetahs</h2><br><blockquote>“Just 10 minutes a day will make you better than those that don't put in the work”<br>Coach Bill, Chelsea Girls Academy</blockquote>`;
-  app.insertAdjacentHTML('beforeend','<p class="mute">Reminder: coaching staff are sent a daily report on team performance.</p><a class="btn alt" href="performance.html">View Performance</a>');
+  app.insertAdjacentHTML('beforeend','<p class="mute">Reminder: coaching staff are sent a daily report on team performance.</p>');
 }
 function pinView(){
   form('Choose a PIN','<input id="n" type="password" inputmode="numeric" placeholder="4 to 6 digits" aria-label="New PIN">','Save PIN',async()=>{
