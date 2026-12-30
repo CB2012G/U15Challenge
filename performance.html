@@ -35,13 +35,14 @@ const app = document.getElementById('app');
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let perf, view = 'Teams';
 const table = (head,body) => `<table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${body.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table>`;
+const minutes = p => { const i = perf.players.indexOf(p); return perf.log.filter(x=>x[1]===i && x[2]==='drill').reduce((s,x)=>s+Number(x[3]||0),0); };
 function teamsView(){
-  return [...perf.teams].sort((a,b)=>b.score-a.score).map((t,i)=>`<div class="card pad"><h2>${i+1}. ${esc(t.name)}</h2><p class="mute">${esc(t.score)} average, ${esc(t.total)} total</p>`
-    + table(['Player','Points','Record'], perf.players.filter(p=>p.team===t.id).sort((a,b)=>b.points-a.points).map(p=>[p.name,p.points,p.record||'—'])) + '</div>').join('');
+  return [...perf.teams].sort((a,b)=>b.score-a.score).map((t,i)=>`<div class="card pad"><h2>${i+1}. ${esc(t.name)}</h2><p class="mute">${esc(t.score)} average, ${esc(t.total)} total, ${perf.players.filter(p=>p.team===t.id).reduce((s,p)=>s+minutes(p),0)} minutes</p>`
+    + table(['Player','Minutes','Points','Record'], perf.players.filter(p=>p.team===t.id).sort((a,b)=>b.points-a.points).map(p=>[p.name,minutes(p),p.points,p.record||'—'])) + '</div>').join('');
 }
 function playersView(){
-  return '<div class="card pad">' + table(['Player','Team','Points','Record'], [...perf.players].sort((a,b)=>b.points-a.points)
-    .map(p=>[p.name,perf.teams.find(t=>t.id===p.team).name,p.points,p.record||'—'])) + '</div>';
+  return '<div class="card pad">' + table(['Player','Team','Minutes','Points','Record'], [...perf.players].sort((a,b)=>b.points-a.points)
+    .map(p=>[p.name,perf.teams.find(t=>t.id===p.team).name,minutes(p),p.points,p.record||'—'])) + '</div>';
 }
 function dailyView(){
   const first = perf.log.reduce((a,x)=>x[0]<a?x[0]:a, perf.today), days = [];
@@ -52,9 +53,9 @@ function dailyView(){
     if(p.team!==t.id) return '';
     const mine = perf.log.filter(x=>x[1]===i);
     const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
-      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?drill[3]+' min':'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
-    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
-      <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Drill','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
+      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
+    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${minutes(p)} minutes, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
+      <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Minutes','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
   }).join('') + '</div>').join('');
 }
 function showPerf(){
