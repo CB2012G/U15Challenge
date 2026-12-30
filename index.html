@@ -30,6 +30,7 @@ nav span{display:block;font-size:21px}nav .on{background:var(--soft);color:var(-
 .row.mine,.chips span.mine{background:#f2d675;color:#141012;font-weight:700}.row.mine b,.row.mine small{color:#141012}em{font-style:normal;font-size:12px;font-weight:700;background:#a81c2c;color:#fff;border-radius:8px;padding:2px 8px;margin-left:8px}.chips{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px}.chips span{padding:2px 8px;border-radius:8px;background:var(--soft)}details{padding:12px 20px;border-top:1px solid var(--soft)}summary{cursor:pointer}summary small{display:block;color:var(--mute)}.dots{display:block;color:var(--blue);letter-spacing:3px;overflow-wrap:anywhere}
 .step{display:flex;align-items:center;justify-content:space-between;margin-top:12px;text-align:center;color:var(--mute)}.step button{width:64px;height:64px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:30px;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.step input{display:block;width:100px;margin:0;padding:0;background:none;text-align:center;font-size:34px;font-weight:700}
 .steps{font-weight:700;font-size:18px;margin:0 0 10px}
+.hero{text-align:center}.hero>:last-child{margin-bottom:auto}.details p{color:var(--mute)}.details p b{color:var(--ink)}
 </style></head><body><main id="app"></main>
 <script>
 // Paste your Apps Script web app address between the quotes.
@@ -130,7 +131,7 @@ function today(){
   ${data.keptToday?'<button class="btn" disabled>Logged for today</button>':stepper('keep',0,0,999,'best count today','keep-up')+'<p class="mute">Press and hold to count faster.</p><button class="btn" id="kgo">Log keep-ups</button>'}<div id="msg" role="alert"></div></div>`;
   if(!d) return '<div class="card pad"><h2>No drill today</h2><p>Check back tomorrow.</p></div>'+keep+stats;
   return `<div class="card"><div class="hero"><span class="badge">Today’s drill</span><h2>${esc(d.title)}</h2>${STEPS[String(d.title).trim().toLowerCase()]?`<p class="steps">${esc(STEPS[String(d.title).trim().toLowerCase()])}</p>`:''}<p>10 minutes = ${esc(d.points||10)} points. Each extra minute = 1 more.</p></div>
-  <div class="pad"><p>${esc(d.text)}</p><p><b>Sets:</b> ${esc(d.sets)}</p><p><b>Focus:</b> ${esc(d.cue)}</p>
+  <div class="pad details"><p>${esc(d.text)}</p><p><b>Sets:</b> ${esc(d.sets)}</p><p><b>Focus:</b> ${esc(d.cue)}</p>
   ${String(d.video).startsWith('https://')?`<a class="btn" target="_blank" rel="noopener" href="${esc(d.video)}">Watch video</a>`:''}
   ${data.done?'<button class="btn" disabled>Logged for today</button>':'<p><b>⏱ Track your time.</b> Start a timer on your phone before you begin to track your session. Practise at least 10 minutes to log it. Each extra minute earns 1 more point, up to 60 minutes.</p>'+stepper('res',10,10,60,'minutes','minute')+'<button class="btn" id="go">Log drill</button>'}
   </div></div>${keep}${stats}`;
