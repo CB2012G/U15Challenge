@@ -52,7 +52,7 @@ function dailyView(){
     if(p.team!==t.id) return '';
     const mine = perf.log.filter(x=>x[1]===i);
     const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
-      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?'✓ '+drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
+      return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?drill[3]+' min':'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
     return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
       <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Drill','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
   }).join('') + '</div>').join('');
