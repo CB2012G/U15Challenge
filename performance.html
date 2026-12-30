@@ -49,14 +49,14 @@ function dailyView(){
   for(let d=new Date(first+'T12:00:00Z'); d.toISOString().slice(0,10)<=perf.today; d.setUTCDate(d.getUTCDate()+1)) days.push(d.toISOString().slice(0,10));
   const nice = d => new Date(d+'T12:00:00Z').toLocaleDateString('en-CA',{month:'short',day:'numeric',timeZone:'UTC'});
   return `<p class="mute">${nice(first)} to ${nice(perf.today)}. A filled dot means the player logged something that day. Tap a name for scores.</p><br>`
-  + perf.teams.map(t=>`<div class="card"><h2 class="pad">${esc(t.name)}</h2>` + perf.players.map((p,i)=>{
-    if(p.team!==t.id) return '';
+  + '<div class="card">' + [...perf.players].sort((a,b)=>b.points-a.points).map((p,n)=>{
+    const i = perf.players.indexOf(p);
     const mine = perf.log.filter(x=>x[1]===i);
     const rows = days.map(d=>{ const e = mine.filter(x=>x[0]===d), drill = e.find(x=>x[2]==='drill'), keep = e.find(x=>x[2]==='keepups');
       return {d, any:e.length, cells:[nice(d), drill?(drill[3]!==''?drill[3]:'✓'):'—', keep?keep[3]:'—', e.reduce((s,x)=>s+Number(x[4]),0)]}; });
-    return `<details><summary><b>${esc(p.name)}</b><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${minutes(p)} minutes, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
+    return `<details><summary><b>${n+1}. ${esc(p.name)}</b><small>${esc(perf.teams.find(t=>t.id===p.team).name)}</small><small>${rows.filter(r=>r.any).length} of ${days.length} days, ${minutes(p)} minutes, ${esc(p.points)} points, record ${esc(p.record||'none')}</small>
       <span class="dots" aria-hidden="true">${rows.map(r=>r.any?'●':'○').join('')}</span></summary>${table(['Date','Minutes','Keep-ups','Points'], rows.reverse().map(r=>r.cells))}</details>`;
-  }).join('') + '</div>').join('');
+  }).join('') + '</div>';
 }
 function showPerf(){
   app.innerHTML = '<header><h1>Performance</h1></header><div class="tabs">' + ['Teams','Players','Daily'].map(v=>`<button class="btn ${v===view?'':'alt'}" data-v="${v}">${v}</button>`).join('') + '</div>'
